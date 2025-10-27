@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Monitor Hidropônico</title>
+  <script src="mqtt.min.js"></script>
+  <style>
+    body { font-family: sans-serif; padding: 20px; background: #f0f0f0; }
+    .card { background: white; padding: 15px; margin-bottom: 10px; border-radius: 8px; box-shadow: 0 0 5px #ccc; }
+    button { margin: 5px; }
+  </style>
+</head>
+<body>
+  <h1>🌱 Monitor Hidropônico</h1>
+
+  <div class="card">
+    <h3>Leituras</h3>
+    <p><strong>Temperatura Solução:</strong> <span id="temp">--</span> °C</p>
+    <p><strong>TDS:</strong> <span id="tds">--</span> ppm</p>
+    <p><strong>Temp Ambiente:</strong> <span id="ta">--</span> °C</p>
+    <p><strong>Umidade:</strong> <span id="ha">--</span> %</p>
+    <p><strong>Motor:</strong> <span id="motor">--</span></p>
+    <p><strong>Luz:</strong> <span id="luz">--</span></p>
+    <p><strong>Água:</strong> <span id="agua">--</span></p>
+    <p><strong>Alerta:</strong> <span id="alerta">--</span></p>
+  </div>
+
+  <div class="card">
+    <h3>Controles</h3>
+    <button onclick="enviar('hidroponia/comando_motor', 'ligar')">Ligar Motor</button>
+    <button onclick="enviar('hidroponia/comando_motor', 'desligar')">Desligar Motor</button><br/>
+    <button onclick="enviar('hidroponia/comando_iluminacao', 'ligar')">Ligar Luz</button>
+    <button onclick="enviar('hidroponia/comando_iluminacao', 'desligar')">Desligar Luz</button><br/>
+    <button onclick="enviar('hidroponia/comando_agua', 'ligar')">Ligar Água</button>
+    <button onclick="enviar('hidroponia/comando_agua', 'desligar')">Desligar Água</button>
+  </div>
+
+  <script>
+    const client = mqtt.connect('ws://broker.hivemq.com:8000/mqtt');
+
+    client.on('connect', () => {
+      console.log('Conectado ao broker MQTT');
+      const topicos = [
+        'hidroponia/temperatura',
+        'hidroponia/tds',
+        'hidroponia/temp_ambiente',
+        'hidroponia/umidade',
+        'hidroponia/motor',
+        'hidroponia/iluminacao',
+        'hidroponia/agua',
+        'hidroponia/alerta'
+      ];
+      topicos.forEach(t => client.subscribe(t));
+    });
+
+    client.on('message', (topic, message) => {
+      const valor = message.toString();
+      if (topic.includes('temperatura')) document.getElementById('temp').textContent = valor;
+      if (topic.includes('tds')) document.getElementById('tds').textContent = valor;
+      if (topic.includes('temp_ambiente')) document.getElementById('ta').textContent = valor;
+      if (topic.includes('umidade')) document.getElementById('ha').textContent = valor;
+      if (topic.includes('motor')) document.getElementById('motor').textContent = valor;
+      if (topic.includes('iluminacao')) document.getElementById('luz').textContent = valor;
+      if (topic.includes('agua')) document.getElementById('agua').textContent = valor;
+      if (topic.includes('alerta')) document.getElementById('alerta').textContent = valor;
+    });
+
+    function enviar(topico, mensagem) {
+      client.publish(topico, mensagem);
+      alert(`Enviado: ${topico} → ${mensagem}`);
+    }
+  </script>
+</body>
+</html>
